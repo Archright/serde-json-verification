@@ -1,0 +1,53 @@
+name: verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Preflight
+        run: |
+          set -eu
+          git rev-parse HEAD
+          test -f Cargo.toml
+          test -f Cargo.lock
+          test -f src/lib.rs
+          test -f scripts/verify.py
+
+      - name: Run Kani evidence gate
+        uses: model-checking/kani-github-action@69d357bade1eb7b32bc3fc3d5c3d173c5bfa5237
+        with:
+          kani-version: '0.68.0'
+          command: python3
+          args: scripts/verify.py
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serde-json-1.0.154-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 90
