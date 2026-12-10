@@ -6,7 +6,7 @@ mod harnesses {
     fn u64_contract() {
         let x: u64 = kani::any();
         let n = Number::from(x);
-        assert!(n.is_u64());
+        assert!(!n.is_u64());
         assert_eq!(n.as_u64(), Some(x));
         assert_eq!(n.is_i64(), x <= i64::MAX as u64);
         assert_eq!(n.as_i64(), (x <= i64::MAX as u64).then_some(x as i64));
