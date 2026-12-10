@@ -44,11 +44,12 @@ evidence in the release snapshot below and does not file a duplicate.
 ## Evidence gate
 
 `.github/workflows/verify.yml` runs one job, `verify`, on `ubuntu-24.04`. The
-`verify` context is configured as a required status check on `main`, but a
-deliberately failing control PR (to prove the failure path blocks merge) is
-still backlog. It installs Kani through the SHA-pinned
-`model-checking/kani-github-action` and runs `scripts/verify.py`. The gate parses
-Kani JSON and checks exact check descriptions. On success it writes:
+`verify` context is configured as a required status check on `main`.
+Configuration alone is not proof: the stage-2 release BINDING must record an
+observed deliberately failing control PR before acceptance. It installs Kani
+through the SHA-pinned `model-checking/kani-github-action` and runs
+`scripts/verify.py`. The gate parses Kani JSON and checks exact check
+descriptions. On success it writes:
 
 - `evidence/manifest.json`
 - `evidence/SHA256SUMS`
@@ -59,7 +60,22 @@ stale `evidence/manifest.json` or `evidence/SHA256SUMS` from an earlier local
 run is not deleted on failure. The expected-failing harness is a negative
 control, not `should_panic`.
 
+On canonical main push success, the exact uploaded artifact receives a GitHub
+artifact attestation (SLSA build provenance). Verify it with:
+
+```sh
+gh attestation verify ./serde-json-1.0.154-evidence.zip \
+  -R Archright/serde-json-verification \
+  --signer-workflow Archright/serde-json-verification/.github/workflows/verify.yml
+```
+
+The build attestation covers the evidence ZIP, not `BINDING.json`, Kani
+execution correctness, the Kani bundle, or the Rust toolchain.
+
 ## Release snapshot
+
+Newer generations are published as separate immutable releases; the stage-1
+snapshot below remains unchanged.
 
 CI run
 [48495517721](https://github.com/Archright/serde-json-verification/actions/runs/48495517721)
